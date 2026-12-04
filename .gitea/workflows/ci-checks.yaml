@@ -29,16 +29,34 @@ jobs:
   build:
     name: Build, tests, and GUI smoke (workstation)
     if: >-
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-      && github.ref == 'refs/heads/main'
+      github.event_name == 'pull_request_target'
+      || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && github.ref == 'refs/heads/main')
     needs: [workflow-shell]
-    runs-on: workstation-build
+    runs-on: ${{ github.event_name == 'pull_request_target' && 'workstation-pr' || 'workstation-build' }}
     timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      FOLDERSCOPE_CI_NATIVE: ${{ github.event_name == 'pull_request_target' && '1' || '0' }}
     steps:
       - name: Checkout exact source without credentials
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
         with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
+      - name: Install build dependencies in isolated PR container
+        if: github.event_name == 'pull_request_target'
+        run: |
+          if [ "$(id -u)" -ne 0 ]; then
+            echo "The isolated PR container must run as root to install its disposable build dependencies." >&2
+            exit 1
+          fi
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            build-essential ca-certificates cmake git ninja-build python3 \
+            qt6-base-dev qt6-tools-dev
+          rm -rf /var/lib/apt/lists/*
       - name: Configure
         run: scripts/run-ci-container.sh "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release"
       - name: Build with one compiler
@@ -64,14 +82,9 @@ jobs:
         env:
           RESULT: ${{ needs.workflow-shell.result }}
           BUILD_RESULT: ${{ needs.build.result }}
-          EVENT: ${{ github.event_name }}
         run: |
           printf '## CI results\n\n| Job | Result |\n| --- | --- |\n| Workflow, shell, and Compose | %s |\n' \
             "$RESULT" >> "$GITHUB_STEP_SUMMARY"
           printf '| Build, tests, and GUI smoke | %s |\n' "$BUILD_RESULT" >> "$GITHUB_STEP_SUMMARY"
           test "$RESULT" = success
-          if test "$EVENT" = pull_request_target; then
-            test "$BUILD_RESULT" = skipped
-          else
-            test "$BUILD_RESULT" = success
-          fi
+          test "$BUILD_RESULT" = success
