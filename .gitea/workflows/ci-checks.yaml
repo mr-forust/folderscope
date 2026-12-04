@@ -1,7 +1,6 @@
 name: CI checks
 "on":
   push:
-    branches: [main]
   pull_request_target:
     branches: [main]
   workflow_dispatch:
@@ -30,15 +29,15 @@ jobs:
     name: Build, tests, and GUI smoke (workstation)
     if: >-
       github.event_name == 'pull_request_target'
-      || ((github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-      && github.ref == 'refs/heads/main')
+      || github.event_name == 'push'
+      || github.event_name == 'workflow_dispatch'
     needs: [workflow-shell]
-    runs-on: ${{ github.event_name == 'pull_request_target' && 'workstation-pr' || 'workstation-build' }}
+    runs-on: ${{ (github.event_name == 'pull_request_target' || github.ref != 'refs/heads/main') && 'workstation-pr' || 'workstation-build' }}
     timeout-minutes: 30
     permissions:
       contents: read
     env:
-      FOLDERSCOPE_CI_NATIVE: ${{ github.event_name == 'pull_request_target' && '1' || '0' }}
+      FOLDERSCOPE_CI_NATIVE: ${{ (github.event_name == 'pull_request_target' || github.ref != 'refs/heads/main') && '1' || '0' }}
     steps:
       - name: Checkout exact source without credentials
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
@@ -46,7 +45,9 @@ jobs:
           ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
       - name: Install build dependencies in isolated PR container
-        if: github.event_name == 'pull_request_target'
+        if: >-
+          github.event_name == 'pull_request_target'
+          || github.ref != 'refs/heads/main'
         run: |
           if [ "$(id -u)" -ne 0 ]; then
             echo "The isolated PR container must run as root to install its disposable build dependencies." >&2
