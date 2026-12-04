@@ -53,11 +53,19 @@ jobs:
             echo "The isolated PR container must run as root to install its disposable build dependencies." >&2
             exit 1
           fi
-          apt-get update
-          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+          apt_root=/tmp/folderscope-apt
+          mkdir -p "$apt_root/lists/partial" "$apt_root/cache/archives/partial"
+          apt_options=(
+            -o APT::Sandbox::User=root
+            -o "Dir::State::lists=$apt_root/lists"
+            -o "Dir::Cache=$apt_root/cache"
+          )
+          apt-get "${apt_options[@]}" update
+          DEBIAN_FRONTEND=noninteractive apt-get "${apt_options[@]}" install \
+            -y --no-install-recommends \
             build-essential ca-certificates cmake git ninja-build python3 \
             qt6-base-dev qt6-tools-dev
-          rm -rf /var/lib/apt/lists/*
+          rm -rf "$apt_root"
       - name: Configure
         run: scripts/run-ci-container.sh "cmake -S . -B build -DCMAKE_BUILD_TYPE=Release"
       - name: Build with one compiler
