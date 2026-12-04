@@ -27,10 +27,6 @@ jobs:
 
   build:
     name: Build, tests, and GUI smoke (workstation)
-    if: >-
-      github.event_name == 'pull_request_target'
-      || github.event_name == 'push'
-      || github.event_name == 'workflow_dispatch'
     needs: [workflow-shell]
     runs-on: ${{ (github.event_name == 'pull_request_target' || github.ref != 'refs/heads/main') && 'workstation-pr' || 'workstation-build' }}
     timeout-minutes: 30
