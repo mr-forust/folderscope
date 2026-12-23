@@ -15,7 +15,7 @@ jobs:
     name: Workflow, shell, and Compose
     runs-on: >-
       ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-          && github.ref == 'refs/heads/main' && 'vps-light' || 'vps-pr' }}
+          && github.ref == 'refs/heads/main' && 'light-check' || 'light-check' }}
     timeout-minutes: 15
     permissions:
       contents: read
@@ -34,7 +34,7 @@ jobs:
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
       && github.ref == 'refs/heads/main'
     needs: [workflow-shell]
-    runs-on: workstation-build
+    runs-on: heavy-build
     timeout-minutes: 30
     steps:
       - name: Checkout exact source without credentials
@@ -61,7 +61,7 @@ jobs:
     if: always()
     runs-on: >-
       ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
-          && github.ref == 'refs/heads/main' && 'vps-light' || 'vps-pr' }}
+          && github.ref == 'refs/heads/main' && 'light-check' || 'light-check' }}
     timeout-minutes: 5
     steps:
       - name: Report configuration checks

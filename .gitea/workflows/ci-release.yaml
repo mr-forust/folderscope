@@ -31,7 +31,7 @@ concurrency:
 jobs:
   verify:
     if: github.event_name != 'workflow_dispatch' || github.ref == 'refs/heads/main'
-    runs-on: workstation-build
+    runs-on: heavy-build
     timeout-minutes: 30
     permissions:
       contents: read
@@ -111,7 +111,7 @@ jobs:
   publish-linux-amd64:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_linux
     needs: verify
-    runs-on: workstation-build
+    runs-on: heavy-build
     timeout-minutes: 30
     permissions:
       code: read
@@ -186,7 +186,7 @@ jobs:
   publish-arch-package:
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish_arch
     needs: verify
-    runs-on: workstation-build
+    runs-on: heavy-build
     timeout-minutes: 30
     permissions:
       code: read
@@ -236,7 +236,7 @@ jobs:
     name: Release summary
     if: always()
     needs: [verify, publish-linux-amd64, publish-arch-package]
-    runs-on: vps-pr
+    runs-on: light-check
     timeout-minutes: 5
     steps:
       - name: Report release job results
