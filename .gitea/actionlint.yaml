@@ -1,9 +1,16 @@
 self-hosted-runner:
   labels:
     [
+      docker-buildx,
+      heavy-build,
+      heavy-check,
       homelab,
       homelab-pr,
       homelab-pr-container,
+      light-check,
+      light-host,
+      linux-amd64,
+      linux-amd64-host,
       vps-light,
       vps-pr,
       workstation-build,
